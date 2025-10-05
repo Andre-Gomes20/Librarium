@@ -10,6 +10,8 @@ from model.database import Tabular, engine, Usuario
 
 # Importa os módulos do ORM (Object-Relational Mapping) do SQL Alchemy.
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.exc import IntegrityError
+
 
 # Importa a biblioteca para manipular o sistema operacional.
 import os
@@ -27,7 +29,7 @@ def create_application():
     web_application = Flask(__name__, template_folder='../templates', static_folder='../static')
 
     # Chave de segurança.
-    web_application.config['SECRET_KEY'] = os.environ.get('SECRET_KET', '123456')
+    web_application.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', '123456')
     
     # Mapeia os arquivos de back-end importados.
     web_application.register_blueprint(user_authentication.blueprint)
@@ -61,11 +63,17 @@ def create_application():
         perfil='Administrador'
     )
 
-    # Adiciona o novo usuário ao banco de dados.
-    connection.add(new_user)
 
-    # Confirma a transação.
-    connection.commit()
+    
+    # Só cria o admin se ainda não existir (evita duplicidade por CPF).
+    if not connection.query(Usuario).filter_by(cpf='123.456.789-10').first():
+        connection.add(new_user)
+        
+        try:
+            connection.commit()
+
+        except IntegrityError:
+            connection.rollback()
 
     # Fecha a conexão com o banco de dados.
     connection.close()

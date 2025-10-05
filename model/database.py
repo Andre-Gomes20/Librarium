@@ -14,7 +14,16 @@ import os
 
 # Configuração do banco de dados (SQLite).
 database_path = os.environ.get('DATA_DIR', 'data')
-engine = create_engine(f'sqlite:///{database_path}/librarium.db')
+
+# database_path = os.environ.get('DATA_DIR', '/var/data')
+
+# Garante que o diretório existe antes de abrir/criar o .db
+os.makedirs(database_path, exist_ok=True)
+
+# Monta o caminho completo do arquivo de banco
+db_file = os.path.join(database_path, 'librarium.db')
+
+engine = create_engine(f'sqlite:///{db_file}')
 
 # Configuração do SQL Alchemy que transforma as classes em tabela.
 Tabular = declarative_base()
